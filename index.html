@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16245a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="カウント">
+<title>カウント</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,800&family=Zen+Old+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ai: #16245a;          /* 藍：地の色 */
+    --ai-deep: #0d1640;     /* 深い藍：外周 */
+    --ai-line: #2a3b7a;     /* 青海波の線 */
+    --beni: #c8305a;        /* 紅：注意・確認 */
+    --fuji: #7d62b8;        /* 藤：光のにじみ */
+    --kin: #e3b95f;         /* 金 */
+    --kin-hi: #fbe8ae;      /* 金のハイライト */
+    --kin-lo: #a5762a;      /* 金の影 */
+    --shiro: #f3efe6;       /* 文字 */
+    --shiro-dim: rgba(243, 239, 230, .62);
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--ai-deep);
+    color: var(--shiro);
+    font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* ───────── 背景：藍の地・青海波・紅と藤のにじみ・金箔 ───────── */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60vmax 50vmax at 8% 4%, rgba(200, 48, 90, .55), transparent 62%),
+      radial-gradient(70vmax 60vmax at 100% 100%, rgba(125, 98, 184, .55), transparent 60%),
+      radial-gradient(90vmax 80vmax at 50% 45%, var(--ai) 0%, var(--ai-deep) 100%);
+  }
+  .bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .55;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='%23172660' stroke='%232a3b7a' stroke-width='1.4'%3E%3Cg id='w'%3E%3Ccircle r='40'/%3E%3Ccircle r='32'/%3E%3Ccircle r='24'/%3E%3Ccircle r='16'/%3E%3Ccircle r='8'/%3E%3C/g%3E%3Cuse href='%23w' x='0' y='20'/%3E%3Cuse href='%23w' x='80' y='20'/%3E%3Cuse href='%23w' x='40' y='40'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 64px 32px;
+    -webkit-mask-image: radial-gradient(closest-side at 50% 48%, transparent 30%, #000 85%);
+            mask-image: radial-gradient(closest-side at 50% 48%, transparent 30%, #000 85%);
+  }
+  .bg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ───────── 画面の骨組み ───────── */
+  .app {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding:
+      max(14px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  /* 名前 */
+  .head { display: flex; justify-content: center; padding-top: 6px; }
+  .name {
+    font-weight: 700; font-size: 17px; line-height: 1.4;
+    font-family: inherit;
+    letter-spacing: .14em;
+    color: var(--shiro);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    text-align: center;
+    width: min(18em, 80vw);
+    padding: 4px 6px;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .name::placeholder { color: var(--shiro-dim); }
+  .name:hover { border-bottom-color: rgba(227, 185, 95, .35); }
+  .name:focus { outline: none; border-bottom-color: var(--kin); }
+
+  /* タップする場所（画面の真ん中ぜんぶ） */
+  .tap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    outline: none;
+    border-radius: 24px;
+  }
+  .tap:focus-visible { box-shadow: inset 0 0 0 2px rgba(227, 185, 95, .5); }
+
+  .emblem {
+    position: relative;
+    width: min(88vw, 58vh, 520px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+  .emblem svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  .petal { fill: rgba(227, 185, 95, .07); stroke: rgba(227, 185, 95, .28); stroke-width: .8; }
+  .petal.on { fill: url(#kinGrad); stroke: var(--kin-hi); stroke-width: .6; }
+
+  .count {
+    position: relative;
+    font-family: "Bodoni Moda", "Didot", serif;
+    font-weight: 800;
+    font-optical-sizing: auto;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    letter-spacing: -.02em;
+    --scale: 1;
+    font-size: calc(min(88vw, 58vh, 520px) * .40 * var(--scale));
+    background: linear-gradient(172deg, var(--kin-hi) 8%, var(--kin) 42%, var(--kin-lo) 58%, var(--kin) 74%, var(--kin-hi) 100%);
+    -webkit-background-clip: text;
+            background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(13, 22, 64, .55)) drop-shadow(0 10px 22px rgba(0, 0, 0, .35));
+    padding-bottom: .04em;
+    white-space: nowrap;
+  }
+
+  .hint {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 6%;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: .2em;
+    color: var(--shiro-dim);
+    pointer-events: none;
+  }
+  .hint[hidden] { display: none; }
+
+  /* ───────── 下の操作（小さめ） ───────── */
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px 0 12px;
+    font-weight: 500; font-size: 13px; line-height: 1;
+    font-family: inherit;
+    letter-spacing: .08em;
+    color: var(--shiro);
+    background: rgba(13, 22, 64, .55);
+    border: 1px solid rgba(227, 185, 95, .38);
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  .btn svg { width: 15px; height: 15px; flex: none; }
+  .btn:hover { border-color: var(--kin); }
+  .btn:active { background: rgba(227, 185, 95, .16); }
+  .btn:focus-visible { outline: 2px solid var(--kin); outline-offset: 2px; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn:disabled:hover { border-color: rgba(227, 185, 95, .38); }
+
+  .btn.arm {
+    background: var(--beni);
+    border-color: #f08aa6;
+    color: #fff;
+  }
+
+  /* 操作の結果を知らせる帯 */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
+    transform: translate(-50%, 8px);
+    z-index: 2;
+    padding: 9px 16px;
+    font-size: 13px;
+    letter-spacing: .06em;
+    white-space: nowrap;
+    color: var(--shiro);
+    background: rgba(13, 22, 64, .88);
+    border: 1px solid rgba(227, 185, 95, .4);
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <!-- 金箔の散らし -->
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="haku" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fbe8ae"/>
+        <stop offset="1" stop-color="#b98a35"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#haku)">
+      <polygon points="6,12 9.5,10.8 10.6,14 7,15.4" opacity=".75"/>
+      <polygon points="13,7 14.6,6.4 15.2,8 13.6,8.6" opacity=".55"/>
+      <polygon points="3,26 5.2,25.4 5.6,27.4 3.6,27.8" opacity=".5"/>
+      <polygon points="88,9 92,8 92.6,11.4 88.8,12.6" opacity=".7"/>
+      <polygon points="94,18 95.6,17.6 96,19.2 94.4,19.6" opacity=".5"/>
+      <polygon points="82,4 83.4,3.6 83.8,5 82.4,5.4" opacity=".45"/>
+      <polygon points="5,80 8.6,78.6 9.4,82 5.8,83" opacity=".6"/>
+      <polygon points="12,88 13.4,87.6 13.8,89 12.4,89.4" opacity=".45"/>
+      <polygon points="90,72 93.4,71 94,74.2 90.6,75" opacity=".65"/>
+      <polygon points="84,86 85.8,85.4 86.2,87.2 84.4,87.8" opacity=".5"/>
+      <polygon points="96,62 97.4,61.6 97.8,63 96.4,63.4" opacity=".4"/>
+      <polygon points="20,94 21.6,93.4 22,95 20.4,95.6" opacity=".4"/>
+    </g>
+  </svg>
+</div>
+
+<div class="app">
+  <header class="head">
+    <input class="name" id="name" type="text" maxlength="24" placeholder="名前をつける" aria-label="カウンターの名前" autocomplete="off" enterkeyhint="done">
+  </header>
+
+  <main class="tap" id="tap" tabindex="0" role="button" aria-label="タップで1つ数える">
+    <div class="emblem">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="kinGrad" x1="0" y1="-1" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbe8ae"/>
+            <stop offset=".5" stop-color="#e3b95f"/>
+            <stop offset="1" stop-color="#a5762a"/>
+          </linearGradient>
+          <radialGradient id="disc" cx=".5" cy=".42" r=".6">
+            <stop offset="0" stop-color="#22357c"/>
+            <stop offset="1" stop-color="#121d4e"/>
+          </radialGradient>
+          <pattern id="seigaiha" width="16" height="8" patternUnits="userSpaceOnUse">
+            <g fill="#1a2a68" stroke="#2c3f86" stroke-width=".45">
+              <g id="sw"><circle r="8"/><circle r="6"/><circle r="4"/><circle r="2"/></g>
+              <use href="#sw" x="0" y="4"/><use href="#sw" x="16" y="4"/><use href="#sw" x="8" y="8"/>
+            </g>
+          </pattern>
+          <clipPath id="discClip"><circle r="62"/></clipPath>
+        </defs>
+
+        <!-- 花びら（一の位を示す。1〜10で1枚ずつ金になる） -->
+        <g id="petals"></g>
+
+        <!-- 中央の円盤 -->
+        <circle r="66" fill="none" stroke="#e3b95f" stroke-width=".9" opacity=".85"/>
+        <circle r="62" fill="url(#disc)"/>
+        <g clip-path="url(#discClip)" opacity=".55"><rect x="-62" y="-62" width="124" height="124" fill="url(#seigaiha)"/></g>
+        <circle r="62" fill="url(#disc)" opacity=".55"/>
+        <circle r="58.5" fill="none" stroke="#e3b95f" stroke-width=".35" opacity=".6"/>
+      </svg>
+      <div class="count" id="count" aria-live="polite">0</div>
+    </div>
+    <p class="hint" id="hint">画面をタップして数える</p>
+  </main>
+
+  <footer class="foot">
+    <button class="btn" id="undo" type="button" aria-label="1つ戻す">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      1つ戻す
+    </button>
+    <button class="btn" id="reset" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      <span id="resetLabel">リセット</span>
+    </button>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const KEY = "countweb:v1";
+  const HISTORY_MAX = 1000;
+
+  const $ = (id) => document.getElementById(id);
+  const countEl = $("count"), hintEl = $("hint"), tapEl = $("tap");
+  const undoBtn = $("undo"), resetBtn = $("reset"), resetLabel = $("resetLabel");
+  const nameEl = $("name"), toastEl = $("toast"), petalsEl = $("petals");
+
+  // 状態：今の数と、戻すための履歴（直前の数を積む）
+  let state = { count: 0, history: [], name: "" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Number.isInteger(saved.count)) state = { ...state, ...saved };
+  } catch (_) {}
+
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+  };
+
+  // 花びらを10枚並べる
+  const NS = "http://www.w3.org/2000/svg";
+  const petals = [];
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElementNS(NS, "path");
+    // 外側に向かって尖る花びら
+    p.setAttribute("d", "M0 -69 C 17 -77, 14 -89, 0 -100 C -14 -89, -17 -77, 0 -69 Z");
+    p.setAttribute("transform", `rotate(${i * 36})`);
+    p.setAttribute("class", "petal");
+    petalsEl.appendChild(p);
+    petals.push(p);
+  }
+
+  const fmt = new Intl.NumberFormat("ja-JP");
+
+  function render() {
+    const n = state.count;
+    const text = fmt.format(n);
+    countEl.textContent = text;
+
+    // 桁が増えたら文字を小さくして円の中に収める
+    const len = text.length;
+    const scale = len <= 2 ? 1 : len === 3 ? .86 : len <= 5 ? .62 : len <= 7 ? .46 : len <= 9 ? .36 : .28;
+    countEl.style.setProperty("--scale", scale);
+
+    // 一の位：1〜10 を花びらの枚数で表す（10, 20… のときは10枚すべて）
+    const lit = n <= 0 ? 0 : ((n - 1) % 10) + 1;
+    petals.forEach((p, i) => p.classList.toggle("on", i < lit));
+
+    hintEl.hidden = n !== 0 || state.history.length > 0;
+    undoBtn.disabled = state.history.length === 0;
+    tapEl.setAttribute("aria-label", `今は${n}。タップで1つ数える`);
+  }
+
+  function push(prev) {
+    state.history.push(prev);
+    if (state.history.length > HISTORY_MAX) state.history.splice(0, state.history.length - HISTORY_MAX);
+  }
+
+  function increment() {
+    disarmReset();
+    push(state.count);
+    state.count += 1;
+    if (navigator.vibrate) navigator.vibrate(8);
+    render(); save();
+  }
+
+  function undo() {
+    disarmReset();
+    if (!state.history.length) return;
+    state.count = state.history.pop();
+    render(); save();
+    showToast(`${fmt.format(state.count)} に戻しました`);
+  }
+
+  // リセットは2回押したときだけ（1回目は確認の表示になる）
+  let armTimer = null;
+  function disarmReset() {
+    clearTimeout(armTimer);
+    resetBtn.classList.remove("arm");
+    resetLabel.textContent = "リセット";
+  }
+  function onReset() {
+    if (!resetBtn.classList.contains("arm")) {
+      if (state.count === 0) { showToast("すでに 0 です"); return; }
+      resetBtn.classList.add("arm");
+      resetLabel.textContent = "もう一度押すとリセット";
+      armTimer = setTimeout(disarmReset, 3000);
+      return;
+    }
+    disarmReset();
+    push(state.count);
+    state.count = 0;
+    render(); save();
+    showToast("リセットしました。「1つ戻す」で元に戻せます");
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  // 数える：押した瞬間に反応させる
+  tapEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    if (document.activeElement === nameEl) nameEl.blur();
+    increment();
+  });
+  tapEl.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  undoBtn.addEventListener("click", undo);
+  resetBtn.addEventListener("click", onReset);
+
+  // キーボード：スペース・Enter・↑で数える、Backspace・Z で戻す
+  document.addEventListener("keydown", (e) => {
+    if (e.target === nameEl) {
+      if (e.key === "Enter") nameEl.blur();
+      return;
+    }
+    if (e.target.closest && e.target.closest("button")) return;
+    if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!e.repeat) increment();
+    } else if (e.key === "Backspace" || e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      undo();
+    }
+  });
+
+  // 名前
+  nameEl.value = state.name || "";
+  nameEl.addEventListener("input", () => { state.name = nameEl.value; save(); });
+  const syncTitle = () => { document.title = state.name ? `${state.name}｜カウント` : "カウント"; };
+  nameEl.addEventListener("input", syncTitle);
+  syncTitle();
+
+  // 数えている間は画面を消さない（対応している端末だけ）
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if ("wakeLock" in navigator && !wakeLock && document.visibilityState === "visible") {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch (_) {}
+  }
+  tapEl.addEventListener("pointerup", keepAwake, { once: true });
+  document.addEventListener("visibilitychange", () => { if (wakeLock === null && state.history.length) keepAwake(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
