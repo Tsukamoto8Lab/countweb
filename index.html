@@ -11,7 +11,7 @@
 <title>カウント</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,800&family=Zen+Old+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Zen+Old+Mincho:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --ai: #16245a;          /* 藍：地の色 */
@@ -124,20 +124,20 @@
 
   .count {
     position: relative;
-    font-family: "Bodoni Moda", "Didot", serif;
-    font-weight: 800;
-    font-optical-sizing: auto;
+    /* 細い線が消えないよう、線の太さの差が小さい書体を使う */
+    font-family: "Young Serif", "Noto Serif", "Times New Roman", serif;
+    font-weight: 400;
     font-variant-numeric: lining-nums;
     line-height: 1;
-    letter-spacing: -.02em;
+    letter-spacing: 0;
     --scale: 1;
     font-size: calc(min(88vw, 58vh, 520px) * .40 * var(--scale));
-    background: linear-gradient(172deg, var(--kin-hi) 8%, var(--kin) 42%, var(--kin-lo) 58%, var(--kin) 74%, var(--kin-hi) 100%);
+    background: linear-gradient(172deg, var(--kin-hi) 8%, #f0cf82 42%, #d6a64c 58%, #f0cf82 74%, var(--kin-hi) 100%);
     -webkit-background-clip: text;
             background-clip: text;
     color: transparent;
     filter: drop-shadow(0 2px 0 rgba(13, 22, 64, .55)) drop-shadow(0 10px 22px rgba(0, 0, 0, .35));
-    padding-bottom: .04em;
+    padding: .12em .06em;   /* 文字のはみ出しが切れないように */
     white-space: nowrap;
   }
 
@@ -345,7 +345,7 @@
 
     // 桁が増えたら文字を小さくして円の中に収める
     const len = text.length;
-    const scale = len <= 2 ? 1 : len === 3 ? .86 : len <= 5 ? .62 : len <= 7 ? .46 : len <= 9 ? .36 : .28;
+    const scale = len === 1 ? 1 : len === 2 ? .96 : len === 3 ? .66 : len <= 5 ? .44 : len === 6 ? .36 : len === 7 ? .3 : len <= 9 ? .24 : .19;
     countEl.style.setProperty("--scale", scale);
 
     // 一の位：1〜10 を花びらの枚数で表す（10, 20… のときは10枚すべて）
